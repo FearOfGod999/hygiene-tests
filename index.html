@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121210">
+  <meta name="description" content="Тренажёр по радиационной гигиене с проверкой ответов и повторением ошибок.">
+  <title>Тесты по гигиене — Радиационная гигиена</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./questions.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-radiation" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 1 8.66 5l-5.61 3.24A3.52 3.52 0 0 0 12 8.5ZM3.34 7a10 10 0 0 0 0 10l5.61-3.24a3.52 3.52 0 0 1 0-3.52Zm17.32 10A10 10 0 0 1 12 22v-6.5a3.5 3.5 0 0 0 3.05-1.74Z" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6 6-6-6 6-6"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c5.5 0 8.5 12 14 12h2m-4-4 4 4-4 4M3 18h2c1.4 0 2.7-.8 3.8-2m4.2-6c1.8-2.3 3.5-4 6-4h2m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-options" viewBox="0 0 24 24"><path d="M4 6h3m3 0h10M4 12h3m3 0h10M4 18h3m3 0h10"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6m-2-11v5h5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <header class="site-header">
+    <div class="wrap site-bar">
+      <a href="./" id="brand" class="brand">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-radiation"></use></svg></span>
+        <span>Тесты по гигиене</span>
+      </a>
+      <button id="back-home" type="button" class="subtle" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg> К модулю</button>
+    </div>
+  </header>
+  <main id="app" class="wrap"></main>
+  <noscript><p class="wrap">Для работы теста включите JavaScript в браузере.</p></noscript>
+  <footer class="wrap site-footer">
+    <span>Учебный тренажёр по гигиене</span>
+    <details class="source-notes">
+      <summary>О банке вопросов</summary>
+      <p>Основные вопросы взяты из «radiatsia2.pdf», дополнительные — из «Гигиена все тесты.pdf». Страницы источников указаны в разборе.</p>
+      <p>Доля балла за вопрос равна числу верно выбранных вариантов, делённому на сумму всех верных вариантов и лишних отметок. Итог — среднее по всем вопросам в шкале от 0 до 100.</p>
+    </details>
+  </footer>
+  <dialog id="alert" class="alarm" aria-labelledby="alarm-title" aria-describedby="alarm-text">
+    <div class="alarm-scan" aria-hidden="true"></div>
+    <div class="alarm-inner">
+      <div class="alarm-score"><svg class="icon" aria-hidden="true"><use href="#i-radiation"></use></svg><span id="alarm-score"></span></div>
+      <h2 id="alarm-title">Вы опозорили кафедру.</h2>
+      <p id="alarm-text">Вы будете отправлены на доп. сессию, а позже расстреляны</p>
+      <div class="actions">
+        <button type="button" class="button primary" id="alarm-review" autofocus>Посмотреть ответы <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></button>
+        <button type="button" class="button secondary" id="alarm-retry">Повторить ошибки</button>
+      </div>
+      <button type="button" class="subtle" id="alarm-close">К результатам</button>
+    </div>
+  </dialog>
+</body>
+</html>
