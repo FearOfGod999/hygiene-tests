@@ -115,7 +115,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, label:has(input:fo
   z-index: -1;
   inset: 0;
   background: linear-gradient(90deg, #171511 5%, #171511 23%, #171511d9 40%, #17151116 70%),
-    url("./dosimeter.webp") right 49% / 76% auto no-repeat;
+    var(--photo, url("./dosimeter.webp")) right 49% / 76% auto no-repeat;
   animation: camera-settle 1.05s var(--ease) both;
 }
 .hero-content {
@@ -143,7 +143,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, label:has(input:fo
   background: var(--panel);
 }
 .setup-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
-.setup-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; color: var(--amber); background: #302a1e; }
+.setup-mark { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; color: var(--amber); background: #302a1e; }
 .setup h2 { font-size: 1.15rem; }
 .setup p { color: var(--muted); font-size: .87rem; }
 .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -301,10 +301,10 @@ progress::-moz-progress-bar { background: currentColor; border-radius: 7px; }
 .question-map { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; margin-top: 18px; }
 .map-cell { display: grid; place-items: center; min-height: 24px; border-radius: 4px; border: 1px solid #39372e; color: var(--soft); font-size: .65rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .map-cell.correct { background: #2c3b27; }
-.map-cell.partial { background: #3d3220; }
+.map-cell.partial { background: #402a25; --verdict: var(--red); }
 .map-cell.wrong { background: #402a25; }
 .map-cell:not(.pending) { color: var(--verdict); border-color: transparent; }
-.map-cell.current { border-color: var(--amber); color: var(--ink); }
+.map-cell.current.pending { color: var(--ink); }
 
 .result-panel { width: min(100%, 820px); margin-inline: auto; --result-color: var(--amber); }
 .result-panel.failed { --result-color: var(--red); }
@@ -475,7 +475,7 @@ body:has(.alarm[open]) { overflow: hidden; }
   .hero { min-height: 405px; align-items: end; }
   .hero-photo {
     background: linear-gradient(0deg, #171511 14%, #171511ed 32%, #17151150 59%, transparent 80%),
-      url("./dosimeter.webp") right top / auto 66% no-repeat;
+      var(--photo, url("./dosimeter.webp")) right top / auto 66% no-repeat;
   }
   .hero h1 { font-size: clamp(2.25rem, 8.6vw, 3.6rem); }
   .hero-content { padding: 23px; }
@@ -524,3 +524,122 @@ body:has(.alarm[open]) { overflow: hidden; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+
+/* Section selection */
+[data-section="military"], .military {
+  --amber: #addb96;
+  --amber-strong: #c4edb0;
+  --photo: url("./kit.webp");
+}
+[data-section="military"] .setup-mark,
+[data-section="military"] .choice:has(:checked):not(.wrong,.correct) { background: #293323; border-color: #698657; }
+[data-section="military"] .answer-type { color: #c6dbb9; border-color: #495c42; }
+[data-section="military"] .hero { border-color: #394332; }
+[data-section="military"] .hero-photo { view-transition-name: military; }
+[data-section="radiation"] .hero-photo { view-transition-name: radiation; }
+.catalog { padding: clamp(8px, 3.5vh, 52px) 0 28px; }
+.catalog h1 { font-size: clamp(2rem,4.35vw,3.8rem); line-height: 1.15; margin-bottom: clamp(24px,4.6vh,48px); }
+.modules { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+.module-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-height: clamp(360px, 35vw, 468px);
+  padding: clamp(20px,2.4vw,34px);
+  border-radius: 22px;
+  background: #191812;
+  text-decoration: none;
+  animation: card-in .65s var(--ease) backwards;
+}
+.module-card.military { animation-delay: .1s; }
+.module-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid color-mix(in srgb,var(--amber) 25%, transparent);
+  transition: border-color .35s;
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg,#100f0cf7 0%, #100f0ce6 15%, #100f0c00 61%),
+    var(--photo, url("./dosimeter.webp")) 83% top / cover no-repeat;
+  transition: transform .8s var(--ease);
+}
+.radiation .cover { view-transition-name: radiation; }
+.military .cover { view-transition-name: military; background-position: center, 92% top; }
+.module-symbol, .go {
+  color: var(--amber);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+.module-symbol {
+  position: absolute;
+  top: clamp(20px,2.4vw,34px);
+  background: color-mix(in srgb, var(--amber) 12%, #151510cc);
+  border: 1px solid color-mix(in srgb,var(--amber) 25%, transparent);
+  border-radius: 15px;
+}
+.module-symbol .icon { width: 30px; height: 30px; }
+.module-copy h2 { font-size: clamp(1.6rem, 2.45vw, 2.18rem); line-height: 1.14; letter-spacing: -.04em; }
+.module-copy span { display: flex; align-items: center; gap: 9px; color: var(--amber); margin-top: 15px; font-size: .94rem; font-weight: 700; }
+.go { background: var(--amber); color: #16150f; border-radius: 50%; transition: transform .35s var(--ease); }
+.go .icon { width: 25px; height: 25px; stroke-width: 2; }
+.go, .module-copy { align-self: end; }
+@media (hover:hover) {
+  .module-card:hover::after { border-color: var(--amber); }
+  .module-card:hover .cover { transform: scale(1.055); }
+  .module-card:hover .go { transform: translateX(4px) scale(1.06); }
+}
+#guide { color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); max-width: min(490px,92vw); padding: 28px; }
+#guide[open], .setup { animation: view-in .45s var(--ease) backwards; }
+#guide::backdrop { background: #070705c9; }
+#guide p { margin: 16px 0; color: var(--muted); }
+.map-cell { padding: 0; background: var(--field); transition: background .2s, transform .2s; }
+.map-cell:hover { transform: translateY(-2px); border-color: var(--amber); }
+.map-cell.current { border-color: var(--amber); }
+.map-toggle { display: none; }
+@keyframes card-in { from { opacity: 0; transform: translateY(24px) scale(.98); } }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(*) { animation-duration: .46s; animation-timing-function: var(--ease); }
+  ::view-transition-image-pair(radiation), ::view-transition-image-pair(military) { border-radius: var(--radius); overflow: clip; }
+}
+@media (max-width: 950px) {
+  .modules { gap: 16px; }
+  .module-copy h2 { max-width: 10ch; }
+  .go { height: 44px; width: 44px; }
+}
+@media (max-width: 700px) {
+  .modules { grid-template-columns: 1fr; }
+  .module-card { min-height: clamp(240px,66vw,322px); border-radius: 16px; }
+  .module-symbol { width: 41px; height: 41px; border-radius: 12px; }
+  .module-symbol .icon { width: 25px; height: 25px; }
+  .module-copy span { margin-top: 8px; font-size: .8rem; }
+  .catalog { padding: 9px 0; }
+  .catalog h1 { margin-bottom: 20px; }
+  .cover { background-position: center, right 40%; }
+  .military .cover { background-position: center, right 45%; }
+  .site-bar { gap: 6px; }
+  .site-bar .subtle { font-size: .8rem; gap: 5px; }
+}
+@media (max-width: 650px) {
+  .map-toggle { display: flex; grid-column: 1 / -1; min-height: 30px; font-size: .82rem; padding: 0; }
+  .map-toggle[aria-expanded=true] .icon { transform: rotate(180deg); }
+  .map-toggle[aria-expanded=true] + .question-map { display: grid; grid-column: 1 / -1; margin: 4px 0; grid-template-columns: repeat(auto-fit,minmax(30px,1fr)); animation: view-in .25s var(--ease); }
+  .map-cell { min-height: 32px; font-size: .78rem; }
+}
+@media (max-width: 360px) {
+  .site-bar .subtle .icon { display: none; }
+  .module-copy h2 { font-size: 1.4rem; }
+}
+@media (min-width: 651px) {
+  .progress-panel { position: sticky; top: 16px; }
+}

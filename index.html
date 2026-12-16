@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121210">
-  <meta name="description" content="Тренажёр по радиационной гигиене с проверкой ответов и повторением ошибок.">
-  <title>Тесты по гигиене — Радиационная гигиена</title>
+  <meta name="description" content="Тренажёр по радиационной и военной гигиене с проверкой ответов и повторением ошибок.">
+  <title>Тесты по гигиене</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script src="./questions.js" defer></script>
+  <script src="./military.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -16,6 +17,14 @@
     <symbol id="i-radiation" viewBox="0 0 24 24">
       <path fill="currentColor" stroke="none" d="M12 2a10 10 0 0 1 8.66 5l-5.61 3.24A3.52 3.52 0 0 0 12 8.5ZM3.34 7a10 10 0 0 0 0 10l5.61-3.24a3.52 3.52 0 0 1 0-3.52Zm17.32 10A10 10 0 0 1 12 22v-6.5a3.5 3.5 0 0 0 3.05-1.74Z" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/>
     </symbol>
+    <symbol id="i-military" viewBox="0 0 24 24">
+      <path d="M12 2 3.5 5.5V11q0 7 8.5 11 8.5-4 8.5-11V5.5Z"/><path stroke-width="2.6" d="M9 11h6m-3-3v6"/>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+      <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6 6-6-6 6-6"/></symbol>
     <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c5.5 0 8.5 12 14 12h2m-4-4 4 4-4 4M3 18h2c1.4 0 2.7-.8 3.8-2m4.2-6c1.8-2.3 3.5-4 6-4h2m-4-4 4 4-4 4"/></symbol>
@@ -28,11 +37,12 @@
   </svg>
   <header class="site-header">
     <div class="wrap site-bar">
-      <a href="./" id="brand" class="brand">
-        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-radiation"></use></svg></span>
+      <a href="#" id="brand" class="brand">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg></span>
         <span>Тесты по гигиене</span>
       </a>
-      <button id="back-home" type="button" class="subtle" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg> К модулю</button>
+      <button id="help" class="subtle" type="button"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg> Как проходить</button>
+      <button id="back-home" type="button" class="subtle" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"></use></svg> <span></span></button>
     </div>
   </header>
   <main id="app" class="wrap"></main>
@@ -41,10 +51,17 @@
     <span>Учебный тренажёр по гигиене</span>
     <details class="source-notes">
       <summary>О банке вопросов</summary>
-      <p>Основные вопросы взяты из «radiatsia2.pdf», дополнительные — из «Гигиена все тесты.pdf». Страницы источников указаны в разборе.</p>
+      <p>Источники — «radiatsia2.pdf», «Гигиена все тесты.pdf» и обе части «Военной гигиены». Страницы источников указаны в разборе. В военной гигиене семь ключей восстановлены по неполным ответам. Они учитываются в оценке и отмечены при проверке.</p>
       <p>Доля балла за вопрос равна числу верно выбранных вариантов, делённому на сумму всех верных вариантов и лишних отметок. Итог — среднее по всем вопросам в шкале от 0 до 100.</p>
     </details>
   </footer>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Как проходить тест</h2>
+    <p>Выберите раздел. В настройках можно перемешать вопросы и варианты ответов независимо друг от друга.</p>
+    <p>Отметьте один или несколько вариантов и нажмите «Проверить ответ». После проверки изменить ответ нельзя. По номерам в блоке «Ход теста» можно переходить между вопросами.</p>
+    <p>Для зачёта нужно набрать 70 из 100 баллов. Частично верные ответы дают долю балла. В конце можно разобрать ответы и повторить ошибки.</p>
+    <form method="dialog"><button class="button primary">Понятно</button></form>
+  </dialog>
   <dialog id="alert" class="alarm" aria-labelledby="alarm-title" aria-describedby="alarm-text">
     <div class="alarm-scan" aria-hidden="true"></div>
     <div class="alarm-inner">

@@ -1,33 +1,71 @@
 'use strict';
 
-const questions = new Map(radiationQuestions.map(question => [question.id, question]));
-const allIds = [...questions.keys()];
+const modules = {
+  radiation: {
+    title: 'Радиационная гигиена',
+    description: 'Проверьте знания об ионизирующем излучении, дозиметрии и радиационной защите.',
+    bank: radiationQuestions
+  },
+  military: {
+    title: 'Военная гигиена',
+    description: 'Проверьте знания о водоснабжении, питании и размещении войск в полевых условиях.',
+    bank: militaryQuestions
+  }
+};
+const sources = {
+  main: 'radiatsia2.pdf',
+  full: 'Гигиена все тесты.pdf',
+  military1: 'Военная гигиена 1.pdf',
+  military2: 'Военная гигиена 2.pdf'
+};
+let active, questions, allIds, preferences, attempt, lastFull;
+const sessions = new Map();
 const alphabet = 'АБВГДЕЖЗ';
 const app = document.querySelector('#app');
 const homeButton = document.querySelector('#back-home');
 const alarm = document.querySelector('#alert');
-const storageKey = 'hygiene-tests:radiation:1';
+const alarmTitle = document.querySelector('#alarm-title');
+const alarmText = document.querySelector('#alarm-text');
+const originalAlarm = { title: alarmTitle.textContent, text: alarmText.textContent };
+const help = document.querySelector('#help');
 const numberFormat = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
 const labels = { correct: 'Верно', partial: 'Частично', wrong: 'Неверно' };
 
-const saved = readSaved();
-const preferences = { shuffleQuestions: false, shuffleOptions: false, ...saved.preferences };
-let attempt = saved.attempt ?? null;
-let lastFull = saved.lastFull ?? null;
-let view = 'home';
+let view = 'catalog';
 let reviewFilter = 'all';
+let mapOpen = false;
 
-function readSaved() {
+function storageKey(id) {
+  return `hygiene-tests:${id}:1`;
+}
+
+function openSection(focus = true) {
+  const id = location.hash.slice(1);
+  active = Object.hasOwn(modules, id) ? id : null;
+  document.body.dataset.section = active || 'catalog';
+  document.title = active ? `${modules[active].title} — Тесты по гигиене` : 'Тесты по гигиене';
+  if (!active) return render('catalog', focus);
+  const saved = sessions.get(active) ?? readSaved(active);
+  preferences = { shuffleQuestions: false, shuffleOptions: false, ...saved.preferences };
+  attempt = saved.attempt ?? null;
+  lastFull = saved.lastFull ?? null;
+  questions = new Map(modules[active].bank.map(question => [question.id, question]));
+  allIds = [...questions.keys()];
+  render('home', focus);
+}
+
+function readSaved(id) {
   try {
-    return JSON.parse(localStorage.getItem(storageKey)) ?? {};
+    return JSON.parse(localStorage.getItem(storageKey(id))) ?? {};
   } catch {
     return {};
   }
 }
 
 function save() {
+  sessions.set(active, { preferences, attempt, lastFull });
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ preferences, attempt, lastFull }));
+    localStorage.setItem(storageKey(active), JSON.stringify({ preferences, attempt, lastFull }));
   } catch {
     // The current attempt remains available when storage is disabled.
   }
@@ -106,14 +144,42 @@ function repeatErrors() {
 }
 
 function render(destination, focus = true) {
+  if (view !== 'quiz') mapOpen = false;
   view = destination;
-  homeButton.hidden = view === 'home';
-  const content = { home: renderHome, quiz: renderQuiz, result: renderResult, review: renderReview };
+  help.hidden = view !== 'catalog';
+  homeButton.hidden = view === 'catalog';
+  homeButton.querySelector('span').textContent = view === 'home' ? 'Все разделы' : 'К настройкам';
+  document.querySelector('.brand-mark').innerHTML = icon(active || 'book');
+  const content = { catalog: renderCatalog, home: renderHome, quiz: renderQuiz, result: renderResult, review: renderReview };
   app.innerHTML = content[view]();
   if (focus) {
     window.scrollTo({ top: 0, behavior: 'instant' });
     app.querySelector('h1').focus({ preventScroll: true });
   }
+}
+
+function renderCatalog() {
+  const cards = Object.entries(modules).map(([id, section]) => {
+    const run = (sessions.get(id) ?? readSaved(id)).attempt;
+    const progress = run && !run.done
+      ? ` · ${run.mode === 'retry' ? 'Повтор' : 'Проверено'} ${run.entries.filter(item => item.checked).length} из ${run.entries.length}`
+      : '';
+    return `
+      <a class="module-card ${id}" href="#${id}">
+        <div class="cover" aria-hidden="true"></div>
+        <span class="module-symbol">${icon(id)}</span>
+        <div class="module-copy">
+          <h2>${section.title}</h2>
+          <span>${icon('list')} ${section.bank.length} вопросов${progress}</span>
+        </div>
+        <span class="go">${icon('arrow')}</span>
+      </a>`;
+  }).join('');
+  return `
+    <section class="catalog">
+      <h1 class="enter" tabindex="-1">Выберите раздел</h1>
+      <div class="modules">${cards}</div>
+    </section>`;
 }
 
 function renderHome() {
@@ -123,8 +189,8 @@ function renderHome() {
     <section class="hero enter">
       <div class="hero-photo" aria-hidden="true"></div>
       <div class="hero-content">
-        <h1 tabindex="-1">Радиационная<br class="hero-break"> гигиена</h1>
-        <p>Проверьте знания об ионизирующем излучении, дозиметрии и радиационной защите.</p>
+        <h1 tabindex="-1">${modules[active].title.replace(' ', '<br class="hero-break"> ')}</h1>
+        <p>${modules[active].description}</p>
         <div class="hero-facts" aria-label="Параметры модуля">
           <div><strong>${allIds.length}</strong><span>вопросов</span></div>
           <div><strong>100</strong><span>макс. баллов</span></div>
@@ -194,12 +260,12 @@ function renderQuiz() {
           ${entry.checked ? `
             <div class="feedback ${state}" role="status">
               ${icon(state === 'correct' ? 'check' : state === 'partial' ? 'options' : 'cross')}
-              <div><strong>${feedback[state][0]}</strong><p>${feedback[state][1]}</p></div>
+              <div><strong>${feedback[state][0]}</strong><p>${feedback[state][1]}${question.source.inferred ? ' Ключ требует сверки.' : ''}</p></div>
               <span>${formatScore(credit(entry) * 100)}%</span>
             </div>` : ''}
           <div class="quiz-actions">
             ${entry.checked
-              ? `<button type="button" class="button primary" data-action="next">${position === length ? 'Показать результат' : 'Следующий вопрос'} ${icon('arrow')}</button>`
+              ? `<button type="button" class="button primary" data-action="next">${checked === length ? 'Показать результат' : 'Следующий вопрос'} ${icon('arrow')}</button>`
               : `<button type="submit" class="button primary" ${entry.selected.length ? '' : 'disabled'}>Проверить ответ ${icon('check')}</button>`}
           </div>
         </form>
@@ -208,9 +274,12 @@ function renderQuiz() {
         <h2 id="progress-title">${attempt.mode === 'retry' ? 'Повтор ошибок' : 'Ход теста'}</h2>
         <div class="progress-caption"><span>Проверено</span><strong>${checked} / ${length}</strong></div>
         <progress value="${checked}" max="${length}" aria-label="Проверено вопросов"></progress>
-        <div class="question-map" aria-hidden="true">
+        <button class="map-toggle subtle" type="button" aria-controls="map" aria-expanded="${mapOpen}" data-action="map">${mapOpen ? 'Скрыть вопросы' : 'Все вопросы'} ${icon('down')}</button>
+        <div class="question-map" id="map">
           ${attempt.entries.map((item, index) => `
-            <span class="map-cell ${statusOf(item)} ${index === attempt.position ? 'current' : ''}">${index + 1}</span>`).join('')}
+            <button type="button" data-index="${index}" aria-current="${index === attempt.position ? 'step' : 'false'}"
+              aria-label="Вопрос ${index + 1}, ${labels[statusOf(item)] || 'не проверен'}"
+              class="map-cell ${statusOf(item)} ${index === attempt.position ? 'current' : ''}">${index + 1}</button>`).join('')}
         </div>
       </aside>
     </div>`;
@@ -257,6 +326,7 @@ function renderResult() {
       <div class="actions result-actions">
         <button type="button" class="button primary" data-action="review">Посмотреть ответы ${icon('arrow')}</button>
         ${counts.partial + counts.wrong ? `<button type="button" class="button secondary" data-action="retry">${icon('repeat')} Повторить ошибки</button>` : ''}
+        <button type="button" class="button secondary" data-action="settings">${icon('sliders')} К настройкам теста</button>
       </div>
       <div class="actions result-bottom">
         <button type="button" class="subtle" data-action="start">Пройти весь тест заново</button>
@@ -289,7 +359,7 @@ function renderReview() {
 function reviewItem(entry, index) {
   const question = questions.get(entry.id);
   const status = statusOf(entry);
-  const source = question.source.file === 'main' ? 'radiatsia2.pdf' : 'Гигиена все тесты.pdf';
+  const source = sources[question.source.file];
   const options = entry.order.map((choice, index) => {
     const { state, note } = responseInfo(entry, question, choice);
     return `<li class="${state}"><span class="review-letter">${alphabet[index]}.</span> <span>${escapeHtml(question.options[choice])}</span>${note ? `<small>${note}</small>` : ''}</li>`;
@@ -304,7 +374,7 @@ function reviewItem(entry, index) {
         ${icon('down')}
       </summary>
       <ul>${options}</ul>
-      <p class="review-meta">${formatScore(credit(entry) * 100)}% за вопрос · ${source}, стр. ${question.source.page}</p>
+      <p class="review-meta">${formatScore(credit(entry) * 100)}% за вопрос · ${source}, стр. ${question.source.page}${question.source.inferred ? ' · Ключ восстановлен по неполным ответам, требуется сверка' : ''}</p>
     </details>`;
 }
 
@@ -315,6 +385,14 @@ function finishAttempt() {
   render('result');
   const { score } = resultOf(attempt);
   if (attempt.mode === 'full' && score < 70) {
+    alarm.querySelector('use').setAttribute('href', '#i-' + active);
+    if (active === 'military') {
+      alarmTitle.textContent = 'Пока меньше 70 баллов';
+      alarmText.textContent = 'Разберите ответы и повторите вопросы, в которых были ошибки.';
+    } else {
+      alarmTitle.textContent = originalAlarm.title;
+      alarmText.textContent = originalAlarm.text;
+    }
     document.querySelector('#alarm-score').textContent = `${formatScore(score)} / 100`;
     alarm.showModal();
   }
@@ -325,12 +403,20 @@ function openReview() {
   render('review');
 }
 
-document.querySelector('#brand').addEventListener('click', event => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  render('home');
+help.addEventListener('click', () => document.querySelector('#guide').showModal());
+homeButton.addEventListener('click', () => {
+  if (view === 'home') location.hash = '';
+  else render('home');
 });
-homeButton.addEventListener('click', () => render('home'));
+window.addEventListener('hashchange', () => {
+  alarm.close();
+  document.querySelector('#guide').close();
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.startViewTransition(() => openSection());
+  } else {
+    openSection();
+  }
+});
 
 app.addEventListener('change', event => {
   const input = event.target;
@@ -361,6 +447,13 @@ app.addEventListener('submit', event => {
 app.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.index !== undefined) {
+    attempt.position = Number(button.dataset.index);
+    mapOpen = false;
+    save();
+    render('quiz');
+    return;
+  }
   if (button.dataset.filter) {
     reviewFilter = button.dataset.filter;
     render('review', false);
@@ -368,6 +461,12 @@ app.addEventListener('click', event => {
     return;
   }
   switch (button.dataset.action) {
+    case 'map':
+      mapOpen = !mapOpen;
+      button.setAttribute('aria-expanded', mapOpen);
+      button.firstChild.textContent = mapOpen ? 'Скрыть вопросы ' : 'Все вопросы ';
+      break;
+    case 'settings': render('home'); break;
     case 'start': start(); break;
     case 'resume': render('quiz'); break;
     case 'latest': render('result'); break;
@@ -380,10 +479,12 @@ app.addEventListener('click', event => {
       break;
     case 'next':
       if (!attempt.entries[attempt.position].checked) return;
-      if (attempt.position === attempt.entries.length - 1) {
+      const next = attempt.entries.findIndex((entry, index) => index > attempt.position && !entry.checked);
+      const pending = next < 0 ? attempt.entries.findIndex(entry => !entry.checked) : next;
+      if (pending < 0) {
         finishAttempt();
       } else {
-        attempt.position++;
+        attempt.position = pending;
         save();
         render('quiz');
       }
@@ -401,4 +502,4 @@ document.querySelector('#alarm-retry').addEventListener('click', () => {
 });
 document.querySelector('#alarm-close').addEventListener('click', () => alarm.close());
 
-render('home', false);
+openSection(false);
